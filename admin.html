@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Greencut Admin</title>
+    <style>
+      body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:#f6f8fb;margin:0;padding:28px}
+      .wrap{max-width:980px;margin:0 auto}
+      .card{background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 18px rgba(23,27,34,0.06)}
+      input{padding:10px;border-radius:8px;border:1px solid #e3e7ee}
+      button{padding:10px 12px;border-radius:8px;border:none;background:#0b61ff;color:#fff;cursor:pointer}
+      table{width:100%;border-collapse:collapse;margin-top:12px}
+      th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left}
+      .muted{color:#666;font-size:13px}
+      .verified{color:green;font-weight:600}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="content" class="card">
+        <h2>Admin — Sign In</h2>
+        <p class="muted">Enter the admin password to view submissions.</p>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="password" type="password" placeholder="Password" />
+          <button id="enter">Enter</button>
+        </div>
+        <p class="muted" style="margin-top:12px">Note: This is simple client-side protection. Do not rely on it for high-security needs.</p>
+      </div>
+    </div>
+
+    <script>
+      (function(){
+        const PASSWORD = 'Fow13288';
+        const key = 'greencut_submissions_v1';
+        const content = document.getElementById('content');
+        const passInput = document.getElementById('password');
+        const enterBtn = document.getElementById('enter');
+
+        function loadSubmissions(){
+          try{
+            return JSON.parse(localStorage.getItem(key) || '[]');
+          }catch(e){
+            return [];
+          }
+        }
+
+        function saveSubmissions(items){
+          try{ localStorage.setItem(key, JSON.stringify(items)); }catch(e){console.warn(e)}
+        }
+
+        function renderDashboard(){
+          const subs = loadSubmissions();
+          let html = '<h2>Admin Dashboard</h2>';
+          html += '<div style="display:flex;gap:8px;margin-top:8px"><a href="/index.html" style="padding:8px 10px;background:#eee;border-radius:8px;text-decoration:none;color:#111">Open site</a><button id="logout" style="background:#ff4d4f">Log out</button></div>';
+          if(!subs.length){
+            html += '<p class="muted" style="margin-top:12px">No submissions yet.</p>';
+            content.innerHTML = html;
+            document.getElementById('logout').addEventListener('click', showLogin);
+            return;
+          }
+
+          html += '<table><thead><tr><th>Name</th><th>Email</th><th>Amount</th><th>Txn ID</th><th>Time</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+          subs.forEach((s, i) => {
+            html += `<tr data-i="${i}"><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.email)}</td><td>${escapeHtml(s.amount)}</td><td>${escapeHtml(s.txid)}</td><td>${new Date(s.time).toLocaleString()}</td><td>${s.verified?'<span class="verified">Verified</span>':'<span class="muted">Pending</span>'}</td><td><button class="toggle">${s.verified?'Unverify':'Mark Verified'}</button></td></tr>`;
+          });
+          html += '</tbody></table>';
+          content.innerHTML = html;
+
+          document.getElementById('logout').addEventListener('click', showLogin);
+          document.querySelectorAll('.toggle').forEach(btn => {
+            btn.addEventListener('click', function(){
+              const tr = this.closest('tr');
+              const idx = Number(tr.getAttribute('data-i'));
+              const items = loadSubmissions();
+              items[idx].verified = !items[idx].verified;
+              saveSubmissions(items);
+              renderDashboard();
+            });
+          });
+        }
+
+        function showLogin(){
+          content.innerHTML = `<h2>Admin — Sign In</h2><p class="muted">Enter the admin password to view submissions.</p><div style="display:flex;gap:8px;margin-top:12px"><input id="password" type="password" placeholder="Password" /><button id="enter">Enter</button></div><p class="muted" style="margin-top:12px">Note: This is simple client-side protection. Do not rely on it for high-security needs.</p>`;
+          document.getElementById('enter').addEventListener('click', checkPassword);
+        }
+
+        function checkPassword(){
+          const val = document.getElementById('password').value;
+          if(val === PASSWORD){ renderDashboard(); }
+          else{ alert('Incorrect password'); }
+        }
+
+        function escapeHtml(str){
+          if(!str) return '';
+          return str.replace(/[&<>"']/g, function(c){
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c];
+          });
+        }
+
+        enterBtn.addEventListener('click', checkPassword);
+        passInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') checkPassword(); });
+      })();
+    </script>
+  </body>
+</html>
